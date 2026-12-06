@@ -3,5 +3,9 @@
 *.db-shm
 __pycache__/
 *.pyc
+.pytest_cache/
+.env
 .agents/
+.tmp.driveupload/
 extra.txt
+roadmap.md

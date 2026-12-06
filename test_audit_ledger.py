@@ -1,3 +1,5 @@
+import time
+
 import pytest
 
 from audit_ledger import (
@@ -207,3 +209,20 @@ def test_retry_stops_immediately_on_fatal_error():
     with pytest.raises(RuntimeError):
         run_with_retry(op, max_attempts=3, base_delay=0.0)
     assert calls["count"] == 1
+
+
+def test_retry_exponential_backoff_delays(monkeypatch):
+    delays = []
+
+    def fake_sleep(seconds):
+        delays.append(seconds)
+
+    monkeypatch.setattr(time, "sleep", fake_sleep)
+
+    def always_fail():
+        raise TransientError("503")
+
+    with pytest.raises(TransientError):
+        run_with_retry(always_fail, max_attempts=3, base_delay=1.0)
+
+    assert delays == [1.0, 2.0]
