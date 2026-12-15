@@ -60,3 +60,30 @@ def save_pins(pins: dict[str, str], file_path: str | Path) -> None:
         raise TypeError("pins cannot be converted to JSON") from exc
 
     path.write_text(json_text, encoding="utf-8")
+
+
+def validate_pin_structure(pins: dict[str, str]) -> dict[str, str]:
+    if not isinstance(pins, dict):
+        raise ValueError("pins_must_be_dict")
+    for key, value in pins.items():
+        if not isinstance(key, str) or not key.strip():
+            raise ValueError("pin_key_must_be_non_empty_str")
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError("pin_value_must_be_non_empty_str")
+    return pins
+
+
+def load_pins(path: str | Path) -> Any:
+    path = Path(path)
+
+    try:
+        with path.open("r", encoding="utf-8") as file:
+            return json.load(file)
+    except FileNotFoundError as exc:
+        raise FileNotFoundError(f"Pins file not found: {path}") from exc
+    except json.JSONDecodeError as exc:
+        raise json.JSONDecodeError(
+            f"Invalid JSON in pins file: {path}",
+            exc.doc,
+            exc.pos,
+        ) from exc

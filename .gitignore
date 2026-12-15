@@ -3,9 +3,10 @@
 *.db-shm
 __pycache__/
 *.pyc
+*.egg-info/
 .pytest_cache/
 .env
 .agents/
 .tmp.driveupload/
-extra.txt
+extra.py
 roadmap.md

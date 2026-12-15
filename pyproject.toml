@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agent-sink-guard"
+version = "0.1.0"
+description = "Deterministic verification, tamper-evident audit ledger, and MCP pinning for AI agents."
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+asg = "cli:main"
+
+[tool.setuptools]
+py-modules = ["audit_ledger", "mcp_pin", "mcp_diff", "cli"]
