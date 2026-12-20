@@ -1,8 +1,25 @@
+import json 
 import argparse
+import sqlite3
 from pathlib import Path
 
+from audit_ledger import (
+    PhantomClaimError,
+    append_ledger_entry,
+    assert_sink_reconciliation,
+    create_payload_hash,
+    get_connection,
+    init_db,
+    verify_ledger_chain
+)
 from mcp_diff import diff_mcp_pins
-from mcp_pin import load_mcp_config, load_pins, pin_tool_schemas, validate_pin_structure
+from mcp_pin import (
+    load_mcp_config,
+    load_pins,
+    pin_tool_schemas,
+    save_pins,
+    validate_pin_structure,
+)
 
 
 def handle_verify(target_dir: str) -> int:
@@ -19,7 +36,7 @@ def handle_verify(target_dir: str) -> int:
         saved_pins = load_pins(pins_path)
         validate_pin_structure(saved_pins)
         current_pins = pin_tool_schemas(mcp_config)
-    except (FileNotFoundError, ValueError) as exc:
+    except (OSError, ValueError) as exc:
         print(f"Error: {exc}")
         return 1
 
@@ -36,6 +53,88 @@ def handle_verify(target_dir: str) -> int:
     return 1
 
 
+def handle_pin(target_dir: str, force: bool = False) -> int:
+    folder = Path(target_dir)
+    if not folder.is_dir():
+        print(f"Error: directory not found: {folder}")
+        return 1
+
+    mcp_path = folder / "mcp.json"
+    pins_path = folder / "mcp_pins.json"
+
+    if pins_path.exists() and not force:
+        print(f"Error: {pins_path} already exists. Use --force to overwrite.")
+        return 1
+
+    try:
+        mcp_config = load_mcp_config(mcp_path)
+        pins = pin_tool_schemas(mcp_config)
+        save_pins(pins, pins_path)
+    except (OSError, ValueError, TypeError) as exc:
+        print(f"Error: {exc}")
+        return 1
+
+    print(f"OK: Pinned {len(pins)} tools to {pins_path}.")
+    return 0
+
+
+def handle_reconcile(
+    claimed_status: str,
+    actual_records: int,
+    db_path: str | None = None,
+    request_id: str = "cli-reconcile",
+) -> int:
+    try:
+        result = assert_sink_reconciliation(claimed_status, actual_records)
+    except ValueError as exc:
+        print(f"Error: {exc}")
+        return 1
+    except PhantomClaimError as exc:
+        is_phantom = True
+        phantom_error = str(exc)
+        verdict = "PHANTOM_CLAIM" if claimed_status == "SUCCESS" else "UNEXPECTED_WRITE"
+    else:
+        is_phantom = False
+        verdict = result["verdict"]
+
+    if db_path is not None:
+        if not db_path.strip():
+            print("Error: db_path cannot be empty")
+            return 1 
+
+        payload_hash = create_payload_hash(
+            {
+                "request_id": request_id,
+                "claimed_status": claimed_status,
+                "actual_records": actual_records,
+            }
+        )
+        try:
+            with get_connection(db_path.strip()) as conn:
+                init_db(conn)
+                append_ledger_entry(
+                    conn,
+                    request_id,
+                    claimed_status,
+                    actual_records,
+                    payload_hash,
+                    verdict,
+                )
+        except (OSError, sqlite3.Error, ValueError) as exc:
+            print(f"Error: {exc}")
+            return 1
+
+    if is_phantom:
+        print(f"Error: {phantom_error}")
+        return 1
+
+    print(
+        f"OK: {verdict} "
+        f"(claimed={claimed_status}, actual={actual_records})"
+    )
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="asg")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -43,7 +142,69 @@ def build_parser() -> argparse.ArgumentParser:
     verify_p = subparsers.add_parser("verify")
     verify_p.add_argument("--dir", required=True)
 
+    pin_p = subparsers.add_parser("pin")
+    pin_p.add_argument("--dir", required=True)
+    pin_p.add_argument("--force", action="store_true")
+
+    reconcile_p = subparsers.add_parser("reconcile")
+    reconcile_p.add_argument("--claimed", required=True)
+    reconcile_p.add_argument("--actual", type=int, required=True)
+    reconcile_p.add_argument("--db", default=None)
+    reconcile_p.add_argument("--request-id", default="cli-reconcile")
+
+    export_p = subparsers.add_parser("export-pack")
+    export_p.add_argument("--db", required=True)
+    export_p.add_argument("--out", required=True)
+
     return parser
+
+
+def handle_export_pack(db_path: str, out: str) -> int:
+    clean_db = db_path.strip()
+    clean_out = out.strip()
+
+    if not clean_db or not clean_out:
+        print("Error: input paths cannot be empty")
+        return 1
+
+    input_path = Path(clean_db)
+    output_path = Path(clean_out)
+
+    if not input_path.is_file():
+        print("Error: database file not found")
+        return 1
+    if input_path.stat().st_size == 0:
+        print("Error: database file is empty")
+        return 1
+    if not output_path.parent.is_dir():
+        print("Error: output folder does not exist")
+        return 1
+    if output_path.exists():
+        print("Error: output file already exists")
+        return 1
+
+    try:
+        with get_connection(str(input_path)) as conn:
+            verified_ledger = verify_ledger_chain(conn)
+    except (OSError, sqlite3.Error) as exc:
+        print(f"Error: failed to read ledger: {exc}")
+        return 1
+
+    if not verified_ledger["valid"]:
+        print(f"ALERT: Tamper detected in ledger: {verified_ledger['reason']}")
+        return 1
+
+    payload = json.dumps(verified_ledger, indent=2)
+    try:
+        output_path.write_text(payload, encoding="utf-8")
+    except OSError as exc:
+        print(f"Error: failed to write export pack: {exc}")
+        return 1
+
+    print(f"OK: Exported verified ledger pack to {output_path}")
+    return 0
+
+
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -52,6 +213,17 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "verify":
         return handle_verify(args.dir)
+    if args.command == "pin":
+        return handle_pin(args.dir, force=args.force)
+    if args.command == "reconcile":
+        return handle_reconcile(
+            args.claimed,
+            args.actual,
+            db_path=args.db,
+            request_id=args.request_id,
+        )
+    if args.command == "export-pack":
+        return handle_export_pack(args.db, args.out)
 
     return 1
 

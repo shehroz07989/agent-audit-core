@@ -46,71 +46,65 @@ def test_non_json_payload_raises_type_error():
 
 
 def test_append_rejects_empty_fields():
-    conn = get_connection(":memory:")
-    init_db(conn)
-    with pytest.raises(ValueError):
-        append_ledger_entry(conn, "", "SUCCESS", 1, "hash_1", "VERIFIED")
-    conn.close()
+    with get_connection(":memory:") as conn:
+        init_db(conn)
+        with pytest.raises(ValueError):
+            append_ledger_entry(conn, "", "SUCCESS", 1, "hash_1", "VERIFIED")
 
 
 def test_append_first_row_prev_hash_is_none():
-    conn = get_connection(":memory:")
-    init_db(conn)
-    row_id = append_ledger_entry(conn, "req_1", "SUCCESS", 1, "hash_1", "VERIFIED")
-    row = conn.execute("SELECT * FROM audit_ledger WHERE id = ?;", (row_id,)).fetchone()
-    assert row_id == 1
-    assert row[5] is None
-    conn.close()
+    with get_connection(":memory:") as conn:
+        init_db(conn)
+        row_id = append_ledger_entry(conn, "req_1", "SUCCESS", 1, "hash_1", "VERIFIED")
+        row = conn.execute("SELECT * FROM audit_ledger WHERE id = ?;", (row_id,)).fetchone()
+        assert row_id == 1
+        assert row[5] is None
 
 
 def test_append_second_row_links_to_first():
-    conn = get_connection(":memory:")
-    init_db(conn)
-    id_1 = append_ledger_entry(conn, "req_1", "SUCCESS", 1, "hash_1", "VERIFIED")
-    id_2 = append_ledger_entry(conn, "req_2", "SUCCESS", 2, "hash_2", "VERIFIED")
-    row_1 = conn.execute("SELECT * FROM audit_ledger WHERE id = ?;", (id_1,)).fetchone()
-    row_2 = conn.execute("SELECT * FROM audit_ledger WHERE id = ?;", (id_2,)).fetchone()
-    assert id_2 == 2
-    assert row_2[5] == create_row_hash(row_1)
-    conn.close()
+    with get_connection(":memory:") as conn:
+        init_db(conn)
+        id_1 = append_ledger_entry(conn, "req_1", "SUCCESS", 1, "hash_1", "VERIFIED")
+        id_2 = append_ledger_entry(conn, "req_2", "SUCCESS", 2, "hash_2", "VERIFIED")
+        row_1 = conn.execute("SELECT * FROM audit_ledger WHERE id = ?;", (id_1,)).fetchone()
+        row_2 = conn.execute("SELECT * FROM audit_ledger WHERE id = ?;", (id_2,)).fetchone()
+        assert id_2 == 2
+        assert row_2[5] == create_row_hash(row_1)
 
 
 # --- 3. Hash-Chain Verification ---
 
 
 def test_verify_empty_ledger():
-    conn = get_connection(":memory:")
-    init_db(conn)
-    result = verify_ledger_chain(conn)
-    assert result["valid"] is True
-    assert result["checked_rows"] == 0
-    conn.close()
+    with get_connection(":memory:") as conn:
+        init_db(conn)
+        result = verify_ledger_chain(conn)
+        assert result["valid"] is True
+        assert result["checked_rows"] == 0
 
 
 def test_verify_valid_chain():
-    conn = get_connection(":memory:")
-    init_db(conn)
-    append_ledger_entry(conn, "req_1", "SUCCESS", 1, "hash_1", "VERIFIED")
-    append_ledger_entry(conn, "req_2", "SUCCESS", 2, "hash_2", "VERIFIED")
-    result = verify_ledger_chain(conn)
-    assert result["valid"] is True
-    assert result["checked_rows"] == 2
-    conn.close()
+    with get_connection(":memory:") as conn:
+        init_db(conn)
+        append_ledger_entry(conn, "req_1", "SUCCESS", 1, "hash_1", "VERIFIED")
+        append_ledger_entry(conn, "req_2", "SUCCESS", 2, "hash_2", "VERIFIED")
+        result = verify_ledger_chain(conn)
+        assert result["valid"] is True
+        assert result["checked_rows"] == 2
 
 
 def test_verify_detects_tampered_row():
-    conn = get_connection(":memory:")
-    init_db(conn)
-    id_1 = append_ledger_entry(conn, "req_1", "SUCCESS", 0, "hash_1", "MISMATCH")
-    append_ledger_entry(conn, "req_2", "SUCCESS", 2, "hash_2", "VERIFIED")
-    # Tamper Row 1 actual_records without touching payload_hash
-    conn.execute("UPDATE audit_ledger SET actual_records = 5 WHERE id = ?;", (id_1,))
-    conn.commit()
-    result = verify_ledger_chain(conn)
-    assert result["valid"] is False
-    assert result["checked_rows"] == 2
-    assert "Chain broken" in result["reason"]
-    conn.close()
+    with get_connection(":memory:") as conn:
+        init_db(conn)
+        id_1 = append_ledger_entry(conn, "req_1", "SUCCESS", 0, "hash_1", "MISMATCH")
+        append_ledger_entry(conn, "req_2", "SUCCESS", 2, "hash_2", "VERIFIED")
+        # Tamper Row 1 actual_records without touching payload_hash
+        conn.execute("UPDATE audit_ledger SET actual_records = 5 WHERE id = ?;", (id_1,))
+        conn.commit()
+        result = verify_ledger_chain(conn)
+        assert result["valid"] is False
+        assert result["checked_rows"] == 2
+        assert "Chain broken" in result["reason"]
 
 
 # --- 4. Sink Reconciliation ---

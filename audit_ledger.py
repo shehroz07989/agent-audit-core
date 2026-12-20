@@ -1,15 +1,19 @@
+from contextlib import contextmanager
 import hashlib
 import json
 import sqlite3
 import time
 from typing import Any
 
-
-def get_connection(db_path: str) -> sqlite3.Connection:
+@contextmanager
+def get_connection(db_path: str) :
     conn = sqlite3.connect(db_path)
-    conn.execute("PRAGMA journal_mode = WAL;")
-    conn.execute("PRAGMA synchronous = NORMAL;")
-    return conn
+    try:
+        conn.execute("PRAGMA journal_mode = WAL;")
+        conn.execute("PRAGMA synchronous = NORMAL;")
+        yield conn
+    finally:
+        conn.close()
 
 
 def init_db(conn: sqlite3.Connection) -> None:
