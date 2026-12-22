@@ -1,0 +1,6 @@
+{
+  "request_id": "fx-silent-api-drop",
+  "sink": "api",
+  "claimed_status": "FAILED",
+  "actual_records": 1
+}

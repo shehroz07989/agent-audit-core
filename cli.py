@@ -1,6 +1,7 @@
-import json 
+import json
 import argparse
 import sqlite3
+import tempfile
 from pathlib import Path
 
 from audit_ledger import (
@@ -156,6 +157,8 @@ def build_parser() -> argparse.ArgumentParser:
     export_p.add_argument("--db", required=True)
     export_p.add_argument("--out", required=True)
 
+    subparsers.add_parser("run-fixtures")
+
     return parser
 
 
@@ -205,6 +208,81 @@ def handle_export_pack(db_path: str, out: str) -> int:
     return 0
 
 
+def handle_verify_fixtures(fixture_dir: str = "fixtures") -> int:
+    fixture_path = Path(fixture_dir)
+    if not fixture_path.is_dir():
+        print(f"FAIL: fixture directory not found: {fixture_path}")
+        return 1
+
+    all_ok = True
+
+    # 1. pin fixture (isolated in TemporaryDirectory so fixtures/pin/ stays clean)
+    try:
+        pin_file = fixture_path / "pin" / "mcp.json"
+        raw_pin = pin_file.read_text(encoding="utf-8")
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp_path = Path(temp_dir)
+            temp_mcp_file = temp_path / "mcp.json"
+            temp_mcp_file.write_text(raw_pin, encoding="utf-8")
+
+            pin_result = handle_pin(str(temp_path))
+            if pin_result == 0 and (temp_path / "mcp_pins.json").is_file():
+                print("PASS: pin")
+            else:
+                all_ok = False
+                print("FAIL: pin")
+    except (OSError, ValueError) as exc:
+        all_ok = False
+        print(f"FAIL: pin ({exc})")
+
+    # 2. reconcile fixtures (exit code 1 means mismatch was caught)
+    reconcile_path = fixture_path / "reconcile"
+    if not reconcile_path.is_dir():
+        print("FAIL: reconcile directory does not exist in fixtures")
+        all_ok = False
+    else:
+        for filename in ("phantom_db_write.json", "silent_api_drop.json"):
+            try:
+                reconcile_file = reconcile_path / filename
+                loaded_case = json.loads(reconcile_file.read_text(encoding="utf-8"))
+                reconcile_result = handle_reconcile(
+                    claimed_status=loaded_case["claimed_status"],
+                    actual_records=loaded_case["actual_records"],
+                    request_id=loaded_case["request_id"],
+                )
+                # TODO(post-mvp): handle_reconcile currently returns 1 for both ValueError and PhantomClaimError; separate exit codes after MVP.
+                if reconcile_result == 1:
+                    print(f"PASS: reconcile ({filename})")
+                else:
+                    print(f"FAIL: reconcile ({filename})")
+                    all_ok = False
+            except (ValueError, OSError, KeyError, TypeError) as exc:
+                print(f"FAIL: reconcile ({filename}): {exc}")
+                all_ok = False
+
+    # 3. verify fixture (exit code 1 means tamper was detected)
+    verify_path = fixture_path / "verify"
+    if not verify_path.is_dir():
+        print("FAIL: verify directory does not exist in fixtures")
+        all_ok = False
+    elif (
+        not (verify_path / "mcp.json").is_file()
+        or not (verify_path / "mcp_pins.json").is_file()
+    ):
+        print("FAIL: verify fixture files do not exist")
+        all_ok = False
+    else:
+        verify_result = handle_verify(target_dir=str(verify_path))
+        if verify_result == 1:
+            print("PASS: verify (tamper detected)")
+        else:
+            all_ok = False
+            print("FAIL: verify (tamper not detected)")
+
+    return 0 if all_ok else 1
+
+
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -224,6 +302,8 @@ def main(argv: list[str] | None = None) -> int:
         )
     if args.command == "export-pack":
         return handle_export_pack(args.db, args.out)
+    if args.command == "run-fixtures":
+        return handle_verify_fixtures()
 
     return 1
 

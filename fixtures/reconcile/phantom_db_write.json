@@ -1,0 +1,6 @@
+{
+  "request_id": "fx-phantom-db-write",
+  "sink": "database",
+  "claimed_status": "SUCCESS",
+  "actual_records": 0
+}
