@@ -6,6 +6,12 @@ from audit_ledger import create_payload_hash
 
 
 def load_mcp_config(file_path: str | Path) -> dict[str, Any]:
+    """Load and parse an MCP JSON configuration object from disk.
+
+    Args: file_path (str | Path) — path to mcp.json.
+    Returns: dict[str, Any] parsed from the JSON object.
+    Raises: ValueError for empty path, invalid UTF-8/JSON, or non-dict JSON; FileNotFoundError if missing.
+    """
     if not file_path:
         raise ValueError("file_path cannot be empty")
     path = Path(file_path)
@@ -26,6 +32,12 @@ def load_mcp_config(file_path: str | Path) -> dict[str, Any]:
 
 
 def pin_tool_schemas(mcp_config: dict[str, Any]) -> dict[str, str]:
+    """Hash each tool schema under mcp_config["tools"] with SHA-256.
+
+    Args: mcp_config (dict[str, Any]) — parsed MCP config containing a non-empty "tools" dict.
+    Returns: dict[str, str] mapping tool name to SHA-256 hex digest.
+    Raises: ValueError for invalid config/tools; TypeError if a tool schema is not JSON-serializable.
+    """
     pins: dict[str, str] = {}
     if not isinstance(mcp_config, dict):
         raise ValueError("'mcp_config' must be a dict")
@@ -42,6 +54,12 @@ def pin_tool_schemas(mcp_config: dict[str, Any]) -> dict[str, str]:
 
 
 def save_pins(pins: dict[str, str], file_path: str | Path) -> None:
+    """Write a tool-to-hash pins dictionary to a formatted JSON file.
+
+    Args: pins (dict[str, str]) — non-empty pins mapping; file_path (str | Path) — destination file.
+    Returns: None.
+    Raises: ValueError for invalid/empty inputs or directory path; TypeError if non-JSON; OSError on write failure.
+    """
     if not isinstance(pins, dict):
         raise ValueError("pins must be a dict")
     if not pins:
@@ -63,6 +81,12 @@ def save_pins(pins: dict[str, str], file_path: str | Path) -> None:
 
 
 def validate_pin_structure(pins: dict[str, str]) -> dict[str, str]:
+    """Validate that pins is a dict mapping non-empty string keys to non-empty string hashes.
+
+    Args: pins (dict[str, str]) — loaded pins structure to validate.
+    Returns: The validated pins dict.
+    Raises: ValueError if pins is not a dict or any key/value is not a non-empty string.
+    """
     if not isinstance(pins, dict):
         raise ValueError("pins_must_be_dict")
     for key, value in pins.items():
@@ -74,6 +98,12 @@ def validate_pin_structure(pins: dict[str, str]) -> dict[str, str]:
 
 
 def load_pins(path: str | Path) -> Any:
+    """Read and parse a saved JSON pins file from disk.
+
+    Args: path (str | Path) — path to mcp_pins.json.
+    Returns: Parsed JSON content (Any).
+    Raises: FileNotFoundError if missing; json.JSONDecodeError if invalid JSON; OSError on read error.
+    """
     path = Path(path)
 
     try:

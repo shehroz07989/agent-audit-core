@@ -5,6 +5,12 @@ def diff_mcp_pins(
     current_pins: dict[str, str],
     saved_pins: dict[str, str],
 ) -> dict[str, Any]:
+    """Compare current tool hashes against saved pins to detect drift.
+
+    Args: current_pins (dict[str, str]), saved_pins (dict[str, str]).
+    Returns: dict {"matched": bool, "changes": {"added": [...], "modified": [...], "deleted": [...]}}.
+    Raises: ValueError if either input is not a dict.
+    """
     if not isinstance(current_pins, dict) or not isinstance(saved_pins, dict):
         raise ValueError("current_pins and saved_pins must be dicts")
 

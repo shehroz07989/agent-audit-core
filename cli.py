@@ -24,6 +24,12 @@ from mcp_pin import (
 
 
 def handle_verify(target_dir: str) -> int:
+    """Verify mcp.json tool schemas against saved mcp_pins.json in target_dir.
+
+    Args: target_dir (str) — directory containing mcp.json and mcp_pins.json.
+    Returns: int — exit code 0 if all pins match, 1 on error or drift.
+    Raises: None (catches OSError and ValueError and returns 1).
+    """
     folder = Path(target_dir)
     if not folder.is_dir():
         print(f"Error: directory not found: {folder}")
@@ -55,6 +61,12 @@ def handle_verify(target_dir: str) -> int:
 
 
 def handle_pin(target_dir: str, force: bool = False) -> int:
+    """Hash tool schemas in target_dir/mcp.json and save target_dir/mcp_pins.json.
+
+    Args: target_dir (str) — directory with mcp.json; force (bool) — overwrite existing pins.
+    Returns: int — exit code 0 on success, 1 on error or existing pins without force.
+    Raises: None (catches OSError, ValueError, and TypeError and returns 1).
+    """
     folder = Path(target_dir)
     if not folder.is_dir():
         print(f"Error: directory not found: {folder}")
@@ -85,6 +97,12 @@ def handle_reconcile(
     db_path: str | None = None,
     request_id: str = "cli-reconcile",
 ) -> int:
+    """Reconcile claimed status vs. actual records and optionally log to SQLite ledger.
+
+    Args: claimed_status (str), actual_records (int), db_path (str | None), request_id (str).
+    Returns: int — exit code 0 on verified match, 1 on phantom claim, invalid input, or DB error.
+    Raises: None (catches ValueError, PhantomClaimError, OSError, and sqlite3.Error).
+    """
     try:
         result = assert_sink_reconciliation(claimed_status, actual_records)
     except ValueError as exc:
@@ -137,6 +155,12 @@ def handle_reconcile(
 
 
 def build_parser() -> argparse.ArgumentParser:
+    """Build and configure the argparse CLI parser for the asg command.
+
+    Args: None.
+    Returns: argparse.ArgumentParser with verify, pin, reconcile, export-pack, and run-fixtures.
+    Raises: None.
+    """
     parser = argparse.ArgumentParser(prog="asg")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
@@ -163,6 +187,12 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def handle_export_pack(db_path: str, out: str) -> int:
+    """Verify an audit_ledger SQLite database and export the summary as JSON.
+
+    Args: db_path (str) — existing SQLite ledger file; out (str) — non-existing output JSON path.
+    Returns: int — exit code 0 on verified export, 1 on error or tamper detection.
+    Raises: None (catches OSError and sqlite3.Error and returns 1).
+    """
     clean_db = db_path.strip()
     clean_out = out.strip()
 
@@ -209,6 +239,12 @@ def handle_export_pack(db_path: str, out: str) -> int:
 
 
 def handle_verify_fixtures(fixture_dir: str = "fixtures") -> int:
+    """Run all saved pin, reconcile, and verify fixtures end-to-end.
+
+    Args: fixture_dir (str) — root fixtures directory (default "fixtures").
+    Returns: int — exit code 0 if all fixture checks pass, 1 if any check fails.
+    Raises: None (catches OSError, ValueError, KeyError, and TypeError per fixture).
+    """
     fixture_path = Path(fixture_dir)
     if not fixture_path.is_dir():
         print(f"FAIL: fixture directory not found: {fixture_path}")
@@ -286,6 +322,12 @@ def handle_verify_fixtures(fixture_dir: str = "fixtures") -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Parse CLI arguments and dispatch to the selected asg subcommand handler.
+
+    Args: argv (list[str] | None) — optional argument list (defaults to sys.argv).
+    Returns: int — exit code from the dispatched handler (0 on success, 1 on failure).
+    Raises: SystemExit (code 2) if argparse rejects invalid or missing CLI arguments.
+    """
     parser = build_parser()
     args = parser.parse_args(argv)
 

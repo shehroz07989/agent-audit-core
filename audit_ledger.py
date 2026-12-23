@@ -7,6 +7,12 @@ from typing import Any
 
 @contextmanager
 def get_connection(db_path: str) :
+    """Open a SQLite connection configured with WAL mode and close it on exit.
+
+    Args: db_path (str) — path to SQLite database file or ":memory:".
+    Returns: Yields an open sqlite3.Connection.
+    Raises: sqlite3.Error if the connection or PRAGMA setup fails.
+    """
     conn = sqlite3.connect(db_path)
     try:
         conn.execute("PRAGMA journal_mode = WAL;")
@@ -17,6 +23,12 @@ def get_connection(db_path: str) :
 
 
 def init_db(conn: sqlite3.Connection) -> None:
+    """Create the audit_ledger table if it does not already exist.
+
+    Args: conn (sqlite3.Connection) — active SQLite connection.
+    Returns: None.
+    Raises: sqlite3.Error if table creation fails.
+    """
     conn.execute(
         """
         CREATE TABLE IF NOT EXISTS audit_ledger (
@@ -34,6 +46,12 @@ def init_db(conn: sqlite3.Connection) -> None:
 
 
 def create_payload_hash(payload: Any) -> str:
+    """Compute a deterministic SHA-256 hex digest of a JSON-serializable payload.
+
+    Args: payload (Any) — non-None JSON-serializable value.
+    Returns: 64-character lowercase SHA-256 hex string.
+    Raises: ValueError if payload is None; TypeError if not JSON-serializable.
+    """
     if payload is None:
         raise ValueError("payload cannot be None")
     try:
@@ -44,6 +62,7 @@ def create_payload_hash(payload: Any) -> str:
 
 
 def create_row_hash(row: tuple[Any, ...]) -> str:
+    """Internal helper: hash an audit_ledger row tuple for prev_hash chaining."""
     if row is None:
         raise ValueError("row cannot be None")
     return create_payload_hash(list(row))
@@ -57,6 +76,12 @@ def append_ledger_entry(
     payload_hash: str,
     verdict: str,
 ) -> int:
+    """Append a hash-chained row to audit_ledger linking to the previous row.
+
+    Args: conn, request_id, claimed_status, actual_records, payload_hash, verdict.
+    Returns: int — inserted row ID (lastrowid).
+    Raises: ValueError if request_id, payload_hash, or verdict is empty; sqlite3.Error on DB error.
+    """
     if not request_id or not payload_hash or not verdict:
         raise ValueError("request_id, payload_hash, and verdict are required")
 
@@ -92,6 +117,12 @@ def append_ledger_entry(
 
 
 def verify_ledger_chain(conn: sqlite3.Connection) -> dict[str, Any]:
+    """Verify prev_hash linkage across all audit_ledger rows in ascending id order.
+
+    Args: conn (sqlite3.Connection) — active SQLite connection.
+    Returns: dict with keys {"valid": bool, "reason": str, "checked_rows": int}.
+    Raises: sqlite3.Error if querying audit_ledger fails.
+    """
     rows = conn.execute(
         """
         SELECT id, request_id, claimed_status, actual_records, payload_hash, prev_hash, verdict
@@ -123,6 +154,12 @@ class PhantomClaimError(Exception):
 
 
 def assert_sink_reconciliation(claimed_status: str, actual_records: int) -> dict[str, Any]:
+    """Compare an agent's claimed status against actual sink record counts.
+
+    Args: claimed_status ("SUCCESS" | "FAILED"), actual_records (non-negative int).
+    Returns: dict {"verdict": str, "claimed_status": str, "actual_records": int}.
+    Raises: ValueError for invalid inputs; PhantomClaimError on claim/actual mismatch.
+    """
     if claimed_status not in ("SUCCESS", "FAILED"):
         raise ValueError(f"Unsupported claimed_status: {claimed_status!r}")
     if actual_records < 0:
@@ -160,6 +197,12 @@ def run_with_retry(
     max_attempts: int = 3,
     base_delay: float = 1.0,
 ) -> Any:
+    """Execute a callable with bounded exponential backoff on transient errors.
+
+    Args: operation (callable), max_attempts (>= 1), base_delay (>= 0.0 seconds).
+    Returns: Return value of operation().
+    Raises: ValueError for invalid args; re-raises TransientError, TimeoutError, or fatal exceptions.
+    """
     if max_attempts <= 0:
         raise ValueError("max_attempts must be at least 1")
     if base_delay < 0:
