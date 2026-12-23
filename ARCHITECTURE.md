@@ -1,12 +1,16 @@
 # Architecture & Contract Map
 
-- **audit_ledger.py** — Owns SQLite WAL ledger, SHA-256 hashing, bounded retries, and dual-evidence sink checks.
-  - Entry points: `get_connection`, `init_db`, `create_payload_hash`, `append_ledger_entry`, `verify_ledger_chain`, `assert_sink_reconciliation` (raises `PhantomClaimError` on mismatch), `run_with_retry`.
-  - Internal helper: `create_row_hash` (used only inside `audit_ledger.py` for prev_hash linking/verification).
-- **mcp_pin.py** — Owns reading `mcp.json` / `mcp_pins.json`, validating pin structure, and creating/saving per-tool SHA-256 snapshots.
-  - Entry points: `load_mcp_config`, `pin_tool_schemas`, `save_pins`, `load_pins`, `validate_pin_structure`.
-- **mcp_diff.py** — Owns comparing current vs. saved tool hashes to detect added, modified, or deleted tools.
-  - Entry point: `diff_mcp_pins` -> returns `{"matched": bool, "changes": {"added": [...], "modified": [...], "deleted": [...]}}`.
-- **cli.py** — Thin terminal doorway wiring `asg` subcommands (`pin`, `verify`, `reconcile`, `export-pack`, `run-fixtures`) via `build_parser` and `main`.
-  - Contract: Prints human-readable status; returns exit code `0` (clean/pass) or `1` (error/drift/tamper/phantom claim).
-- **pyproject.toml** — Packaging config mapping the `asg` terminal command to `cli:main`.
+- **audit_ledger.py** — Manages the SQLite database, creates hashes, retries failed writes, and checks if agent claims match real database records.
+  - Main functions: `get_connection`, `init_db`, `create_payload_hash`, `append_ledger_entry`, `verify_ledger_chain`, `assert_sink_reconciliation` (raises `PhantomClaimError` if records do not match), `run_with_retry`.
+  - Helper (internal only): `create_row_hash` (used only inside this file to link and check rows).
+
+- **mcp_pin.py** — Reads `mcp.json` and `mcp_pins.json`, checks that the data format is valid, and saves a hash for each tool.
+  - Main functions: `load_mcp_config`, `pin_tool_schemas`, `save_pins`, `load_pins`, `validate_pin_structure`.
+
+- **mcp_diff.py** — Compares current tool hashes with saved hashes to find any added, changed, or deleted tools.
+  - Main function: `diff_mcp_pins` -> returns `{"matched": bool, "changes": {"added": [...], "modified": [...], "deleted": [...]}}`.
+
+- **cli.py** — Connects terminal commands (`pin`, `verify`, `reconcile`, `export-pack`, `run-fixtures`) to the files above.
+  - Contract: Prints a clear status message and returns `0` if everything is okay, or `1` if there is an error or mismatch.
+
+- **pyproject.toml** — Sets up the `asg` terminal command so it runs `cli:main`.

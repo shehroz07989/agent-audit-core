@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agent Sink Guard — Free Browser Checker</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <h1>Agent Sink Guard</h1>
+      <p class="subtitle">Free browser checker for AI agent claims and MCP tool pins.</p>
+      <p class="privacy">Runs 100% in your browser memory. Nothing is uploaded to any server.</p>
+    </header>
+
+    <section class="card" aria-labelledby="reconcile-title">
+      <h2 id="reconcile-title">1. Reconcile Check (Claim vs. Real Records)</h2>
+      <p class="hint">Check if an AI agent's claimed status matches what actually landed in your database or API.</p>
+
+      <div class="row">
+        <label class="field">
+          <span>Claimed status</span>
+          <select id="claimed-status">
+            <option value="SUCCESS">SUCCESS</option>
+            <option value="FAILED">FAILED</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Actual records</span>
+          <input id="actual-records" type="number" min="0" step="1" value="0" />
+        </label>
+      </div>
+
+      <div class="actions">
+        <button id="btn-reconcile" class="btn-primary" type="button">Check Reconcile</button>
+        <button id="btn-load-broken" class="btn-secondary" type="button">Load Broken Sample</button>
+      </div>
+
+      <div id="reconcile-result" class="result hidden" role="status"></div>
+    </section>
+
+    <section class="card" aria-labelledby="mcp-title">
+      <h2 id="mcp-title">2. MCP Pin &amp; Diff Check (Rug-Pull Detector)</h2>
+      <p class="hint">A 5-tool sample is loaded below. Click <strong>Verify Pins</strong> to catch the tampered <code>send_email</code> tool.</p>
+
+      <div class="grid-2">
+        <label class="field">
+          <span>Current <code>mcp.json</code></span>
+          <textarea id="mcp-config" rows="16" spellcheck="false"></textarea>
+        </label>
+
+        <label class="field">
+          <span>Saved <code>mcp_pins.json</code></span>
+          <textarea id="mcp-pins" rows="16" spellcheck="false"></textarea>
+        </label>
+      </div>
+
+      <div class="actions">
+        <button id="btn-verify-pins" class="btn-primary" type="button">Verify Pins</button>
+        <button id="btn-reset-sample" class="btn-secondary" type="button">Reset Sample</button>
+      </div>
+
+      <div id="mcp-result" class="result hidden" role="status"></div>
+    </section>
+
+    <section class="card" aria-labelledby="trace-title">
+      <h2 id="trace-title">3. JSONL Trace Check (Many Events at Once)</h2>
+      <p class="hint">Paste one JSON object per line. A 4-line sample is loaded below — click <strong>Check Trace</strong> to see every pass, alert, and bad line.</p>
+
+      <label class="field">
+        <span>JSONL Trace (one JSON event per line)</span>
+        <textarea id="jsonl-trace" rows="7" spellcheck="false"></textarea>
+      </label>
+
+      <div class="actions" style="margin-top: 0.75rem;">
+        <button id="btn-check-trace" class="btn-primary" type="button">Check Trace</button>
+        <button id="btn-reset-trace" class="btn-secondary" type="button">Reset Sample</button>
+      </div>
+
+      <div id="trace-result" class="result hidden" role="status"></div>
+    </section>
+
+    <footer class="footer">
+      <p>Built with plain HTML, CSS, and Web Crypto API SHA-256. Zero tracking, zero sign-up.</p>
+    </footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
