@@ -1,0 +1,16 @@
+{
+  "name": "agent-audit-core",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-01-01",
+  "assets": {
+    "directory": "./web",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "agent-audit-db",
+      "database_id": "70a96757-43ec-463f-8143-2ca6d014d527"
+    }
+  ]
+}
