@@ -1,6 +1,6 @@
 CREATE TABLE IF NOT EXISTS audit_events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    request_id TEXT NOT NULL,
+    request_id TEXT NOT NULL UNIQUE,
     payload_hash TEXT NOT NULL,
     prev_hash TEXT,
     claimed_count INTEGER NOT NULL CHECK (claimed_count >= 0),

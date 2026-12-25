@@ -69,6 +69,14 @@ export default {
         return jsonResponse({ ok: false, error: "Method not allowed. Use POST." }, 405);
       }
 
+      if (!env.INGEST_API_KEY) {
+        return jsonResponse({ ok: false, error: "Server API key is not configured." }, 500);
+      }
+      const apiKey = request.headers.get("X-API-Key");
+      if (!apiKey || apiKey !== env.INGEST_API_KEY) {
+        return jsonResponse({ ok: false, error: "Unauthorized: invalid or missing API key." }, 401);
+      }
+
       let body;
       try {
         body = await request.json();
@@ -81,20 +89,35 @@ export default {
         return jsonResponse({ ok: false, error: validationError }, 400);
       }
 
-      const result = await env.DB.prepare(
-        `INSERT INTO audit_events
-         (request_id, payload_hash, prev_hash, claimed_count, actual_count, verdict)
-         VALUES (?, ?, ?, ?, ?, ?)`
-      )
-        .bind(
-          body.request_id,
-          body.payload_hash,
-          body.prev_hash,
-          body.claimed_count,
-          body.actual_count,
-          body.verdict
+      let result;
+      try {
+        result = await env.DB.prepare(
+          `INSERT INTO audit_events
+           (request_id, payload_hash, prev_hash, claimed_count, actual_count, verdict)
+           VALUES (?, ?, ?, ?, ?, ?)`
         )
-        .run();
+          .bind(
+            body.request_id,
+            body.payload_hash,
+            body.prev_hash,
+            body.claimed_count,
+            body.actual_count,
+            body.verdict
+          )
+          .run();
+      } catch (err) {
+        if (err && typeof err.message === "string" && err.message.includes("UNIQUE constraint failed")) {
+          return jsonResponse(
+            { ok: false, error: `Duplicate request_id: ${body.request_id}` },
+            409
+          );
+        }
+        console.error("D1 insert failed:", err);
+        return jsonResponse(
+          { ok: false, error: "Database write failed." },
+          500
+        );
+      }
 
       return jsonResponse(
         {
