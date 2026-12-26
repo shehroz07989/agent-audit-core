@@ -14,6 +14,12 @@ const ALLOWED_VERDICTS = new Set([
   "UNEXPECTED_WRITE",
 ]);
 
+const ASSERT_FIELDS = new Set([
+  "request_id",
+  "claimed_status",
+  "actual_records",
+]);
+
 function jsonResponse(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -57,6 +63,32 @@ function validateEvent(body) {
     return "verdict must be VERIFIED, CONFIRMED_FAILURE, PHANTOM_CLAIM, or UNEXPECTED_WRITE.";
   }
 
+  return null;
+}
+
+function validateAssertBody(body) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return "Request body must be a JSON object.";
+  }
+  for (const key of Object.keys(body)) {
+    if (!ASSERT_FIELDS.has(key)) {
+      return `Forbidden or unknown field: ${key}`;
+    }
+  }
+  for (const field of ASSERT_FIELDS) {
+    if (!(field in body)) {
+      return `Missing required field: ${field}`;
+    }
+  }
+  if (typeof body.request_id !== "string" || body.request_id.trim() === "") {
+    return "request_id must be a non-empty string.";
+  }
+  if (body.claimed_status !== "SUCCESS" && body.claimed_status !== "FAILED") {
+    return "claimed_status must be SUCCESS or FAILED.";
+  }
+  if (!Number.isInteger(body.actual_records) || body.actual_records < 0) {
+    return "actual_records must be an integer >= 0.";
+  }
   return null;
 }
 
@@ -127,6 +159,70 @@ export default {
           verdict: body.verdict,
         },
         201
+      );
+    }
+
+    if (url.pathname === "/v1/sinks/assert") {
+      if (request.method !== "POST") {
+        return jsonResponse({ ok: false, error: "Method not allowed. Use POST." }, 405);
+      }
+
+      if (!env.INGEST_API_KEY) {
+        return jsonResponse({ ok: false, error: "Server API key is not configured." }, 500);
+      }
+      const apiKey = request.headers.get("X-API-Key");
+      if (!apiKey || apiKey !== env.INGEST_API_KEY) {
+        return jsonResponse({ ok: false, error: "Unauthorized: invalid or missing API key." }, 401);
+      }
+
+      let body;
+      try {
+        body = await request.json();
+      } catch {
+        return jsonResponse({ ok: false, error: "Invalid JSON body." }, 400);
+      }
+
+      const validationError = validateAssertBody(body);
+      if (validationError !== null) {
+        return jsonResponse({ ok: false, error: validationError }, 400);
+      }
+
+      const isPhantom = body.claimed_status === "SUCCESS" && body.actual_records === 0;
+      const isUnexpected = body.claimed_status === "FAILED" && body.actual_records > 0;
+
+      if (isPhantom || isUnexpected) {
+        const verdict = isPhantom ? "PHANTOM_CLAIM" : "UNEXPECTED_WRITE";
+        let alertSent = false;
+
+        if (env.ALERT_WEBHOOK_URL) {
+          try {
+            const alertRes = await fetch(env.ALERT_WEBHOOK_URL, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                content: `ALERT [${verdict}] request_id=${body.request_id} claimed=${body.claimed_status} actual=${body.actual_records}`,
+                request_id: body.request_id,
+                verdict,
+                claimed_status: body.claimed_status,
+                actual_records: body.actual_records,
+              }),
+            });
+            alertSent = alertRes.ok;
+          } catch (err) {
+            console.error("Webhook alert failed:", err);
+          }
+        }
+
+        return jsonResponse(
+          { ok: false, request_id: body.request_id, verdict, alert_sent: alertSent },
+          409
+        );
+      }
+
+      const verdict = body.claimed_status === "SUCCESS" ? "VERIFIED" : "CONFIRMED_FAILURE";
+      return jsonResponse(
+        { ok: true, request_id: body.request_id, verdict, alert_sent: false },
+        200
       );
     }
 
