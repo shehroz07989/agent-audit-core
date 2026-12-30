@@ -10,3 +10,5 @@ __pycache__/
 .tmp.driveupload/
 extra.py
 roadmap.md
+extra.txt
+dist/

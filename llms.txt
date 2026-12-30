@@ -1,0 +1,133 @@
+# Agent Sink Guard (`agent-sink-guard`) — LLM Reference
+
+## 1. Project Summary
+
+`agent-sink-guard` is a Python library, CLI (`asg`), and zero-server web checker for verifying AI agent outcomes and MCP tool definitions. It solves three specific failure modes:
+- **Phantom claims (`PHANTOM_CLAIM`):** An agent claims `SUCCESS` when `0` records were actually written to the target database or API.
+- **Unexpected writes (`UNEXPECTED_WRITE`):** An agent claims `FAILED` when `> 0` records were actually written.
+- **MCP tool drift ("rug-pulls"):** Tool schemas in `mcp.json` are added, modified, or deleted after being pinned to `mcp_pins.json`.
+
+**Zero-Payload Privacy Rule:** Raw customer prompts and payloads are never stored or uploaded. Payloads are hashed locally with deterministic SHA-256 (`create_payload_hash`), cloud ingestion strictly accepts only 6 metadata fields and rejects any unknown field with HTTP `400`, and the browser checker (`https://agent-audit-core.shehrozearshad07.workers.dev/`) runs 100% in browser RAM via the Web Crypto API.
+
+**Package metadata (`pyproject.toml`):**
+- Distribution name: `agent-sink-guard` (`version = "0.1.0"`, `requires-python = ">=3.10"`, `dependencies = []`)
+- Modules: `audit_ledger`, `mcp_pin`, `mcp_diff`, `cli`, `exporter`
+- Console script entry point: `asg = "cli:main"`
+
+---
+
+## 2. CLI Reference (`cli.py` -> `asg`)
+
+All subcommands print a human-readable status (`OK:`, `ALERT:`, `Error:`, `PASS:`, `FAIL:`) and return exit code `0` on success or `1` on failure/mismatch/tamper. Missing or invalid CLI arguments exit with `argparse` code `2`.
+
+### `asg reconcile`
+Compare an agent's claimed status against actual record count, and optionally append a hash-chained row to a local SQLite database.
+- Flags:
+  - `--claimed` (required, `str`): `"SUCCESS"` or `"FAILED"`.
+  - `--actual` (required, `int`): Non-negative whole number (`>= 0`).
+  - `--db` (optional, `str | None`, default `None`): Path to SQLite ledger file (must be non-empty if provided; creates table automatically via `init_db`).
+  - `--request-id` (optional, `str`, default `"cli-reconcile"`): Label for the saved ledger row.
+- Behavior:
+  - Invalid `claimed` or negative `actual` (`ValueError`): prints `Error: ...`, does NOT touch `--db`, returns `1`.
+  - `PHANTOM_CLAIM` (`SUCCESS` + `0`) or `UNEXPECTED_WRITE` (`FAILED` + `> 0`): saves the lie to `--db` if provided, prints `Error: ...`, returns `1`.
+  - `VERIFIED` (`SUCCESS` + `> 0`) or `CONFIRMED_FAILURE` (`FAILED` + `0`): saves to `--db` if provided, prints `OK: <verdict> (claimed=..., actual=...)`, returns `0`.
+
+### `asg pin`
+Hash every tool schema under `"tools"` in `<dir>/mcp.json` and save `<dir>/mcp_pins.json`.
+- Prerequisites: `<dir>` must exist and contain a valid `mcp.json` with a non-empty `"tools"` JSON object.
+- Flags:
+  - `--dir` (required, `str`): Folder containing `mcp.json`.
+  - `--force` (optional flag, `store_true`): Overwrite existing `mcp_pins.json`. Without `--force`, refuses if `mcp_pins.json` already exists.
+- Exit codes: `0` (`OK: Pinned N tools to ...`), `1` on missing dir/file, existing pins without `--force`, invalid JSON/schema, or `OSError`.
+
+### `asg verify`
+Compare current tool hashes from `<dir>/mcp.json` against saved `<dir>/mcp_pins.json`.
+- Prerequisites: `<dir>` must exist and contain both `mcp.json` and `mcp_pins.json`.
+- Flags:
+  - `--dir` (required, `str`): Folder containing `mcp.json` and `mcp_pins.json`.
+- Exit codes: `0` if all tool hashes match (`OK: MCP tool schemas match saved pins.`); `1` if any tool was added, modified, or deleted (`ALERT: MCP pin mismatch detected!`) or on read/validation error.
+
+### `asg export-pack`
+Verify the hash chain of an existing SQLite `audit_ledger` database and export the verification summary as JSON.
+- Prerequisites: `--db` must be an existing, non-empty SQLite file with an `audit_ledger` table; `--out` parent directory must exist; `--out` must NOT already exist.
+- Flags:
+  - `--db` (required, `str`): Existing SQLite ledger database path.
+  - `--out` (required, `str`): Output JSON file path (refuses to overwrite existing file/dir).
+- Exit codes: `0` (`OK: Exported verified ledger pack to ...`); `1` if paths are empty/missing, DB is 0-byte or corrupt, output exists, or tamper is detected (`ALERT: Tamper detected in ledger: ...`).
+
+### `asg run-fixtures`
+Run all built-in fixture checks under `fixtures/` (`pin/mcp.json` in a `TemporaryDirectory`, `reconcile/phantom_db_write.json`, `reconcile/silent_api_drop.json`, and `verify/mcp.json` + `verify/mcp_pins.json`).
+- Flags: None.
+- Exit codes: `0` if all fixture checks pass (pin succeeds; reconcile and verify catch the simulated failures); `1` if any fixture fails or is missing.
+
+---
+
+## 3. Python SDK Reference
+
+### `audit_ledger.py`
+- **`PhantomClaimError(Exception)`**: Raised when claimed status contradicts actual sink records.
+- **`TransientError(Exception)`**: Retryable error type handled by `run_with_retry`.
+- **`get_connection(db_path: str)`** (`@contextmanager`): Opens SQLite connection with `PRAGMA journal_mode = WAL;` and `PRAGMA synchronous = NORMAL;`, yields `sqlite3.Connection`, and closes it on exit. Raises `sqlite3.Error`.
+- **`init_db(conn: sqlite3.Connection) -> None`**: Creates `audit_ledger` table `(id, request_id, claimed_status, actual_records, payload_hash, prev_hash, verdict)` if it does not exist.
+- **`create_payload_hash(payload: Any) -> str`**: Returns 64-char lowercase SHA-256 hex digest of `json.dumps(payload, sort_keys=True, separators=(",", ":"))`. Raises `ValueError` if `payload is None`; `TypeError` if not JSON-serializable.
+- **`create_row_hash(row: tuple[Any, ...]) -> str`** *(internal helper)*: Hashes an `audit_ledger` row tuple for `prev_hash` chaining. Raises `ValueError` if `row is None`.
+- **`append_ledger_entry(conn, request_id: str, claimed_status: str, actual_records: int, payload_hash: str, verdict: str) -> int`**: Links `prev_hash` to the hash of the latest row (or `None` for the first row), inserts the row, commits, and returns `lastrowid` (`int`). Raises `ValueError` if `request_id`, `payload_hash`, or `verdict` is empty.
+- **`verify_ledger_chain(conn: sqlite3.Connection) -> dict[str, Any]`**: Checks `prev_hash` linkage across all rows ordered by `id ASC`. Returns `{"valid": bool, "reason": str, "checked_rows": int}`.
+- **`assert_sink_reconciliation(claimed_status: str, actual_records: int) -> dict[str, Any]`**:
+  - Returns `{"verdict": "VERIFIED" | "CONFIRMED_FAILURE", "claimed_status": str, "actual_records": int}` on match.
+  - Raises `ValueError` if `claimed_status` not in `("SUCCESS", "FAILED")` or `actual_records < 0`.
+  - Raises `PhantomClaimError` on `("SUCCESS", 0)` (`PHANTOM_CLAIM`) or `("FAILED", >0)` (`UNEXPECTED_WRITE`).
+- **`run_with_retry(operation: Any, max_attempts: int = 3, base_delay: float = 1.0) -> Any`**: Retries `operation()` with exponential backoff (`base_delay * 2**(attempt - 1)`) on `(TransientError, TimeoutError)`; immediately re-raises other exceptions. Raises `ValueError` if `max_attempts <= 0` or `base_delay < 0`.
+
+### `mcp_pin.py`
+- **`load_mcp_config(file_path: str | Path) -> dict[str, Any]`**: Loads UTF-8 JSON object from disk. Raises `ValueError` (empty path, UTF-8/JSON decode error, non-dict JSON) or `FileNotFoundError`.
+- **`pin_tool_schemas(mcp_config: dict[str, Any]) -> dict[str, str]`**: Returns `{tool_name: sha256_hex}` for each entry in `mcp_config["tools"]`. Raises `ValueError` (non-dict config, missing/non-dict/empty `"tools"`) or `TypeError` (non-JSON tool schema).
+- **`save_pins(pins: dict[str, str], file_path: str | Path) -> None`**: Creates parent folders if needed and writes sorted, indented JSON to `file_path`. Raises `ValueError` (non-dict/empty pins, empty path, directory path), `TypeError` (non-JSON), or `OSError`.
+- **`validate_pin_structure(pins: dict[str, str]) -> dict[str, str]`**: Validates `pins` is a dict of non-empty string keys and non-empty string values. Raises `ValueError`.
+- **`load_pins(path: str | Path) -> Any`**: Loads JSON from a pins file. Raises `FileNotFoundError`, `json.JSONDecodeError`, or `OSError`.
+
+### `mcp_diff.py`
+- **`diff_mcp_pins(current_pins: dict[str, str], saved_pins: dict[str, str]) -> dict[str, Any]`**: Returns `{"matched": bool, "changes": {"added": list[str], "modified": list[str], "deleted": list[str]}}`. Raises `ValueError` if either argument is not a `dict`.
+
+### `exporter.py`
+- **`DEFAULT_BASE_URL`**: `"https://agent-audit-core.shehrozearshad07.workers.dev"`.
+- **`post_json(url: str, data: dict[str, Any], api_key: str) -> tuple[int, dict[str, Any]]`**:
+  - Only allows `https://`, `http://localhost`, and `http://127.0.0.1`; any other URL returns `(0, {"ok": False, "error": "Only HTTPS URLs are allowed."})` without network I/O.
+  - Sends `POST` with `Content-Type: application/json`, `X-API-Key`, and `User-Agent: AgentSinkGuard/1.0`.
+  - Safely parses empty or non-JSON bodies; catches `HTTPError`, `URLError`, `TimeoutError`, and `OSError` (returning `(0, {"ok": False, "error": str(exc)})` on network failure).
+- **`record_and_sync_event(conn, request_id: str, claimed_status: str, actual_records: int, payload: Any, api_key: str, base_url: str = DEFAULT_BASE_URL) -> dict[str, Any]`**:
+  - Hashes `payload` locally, reconciles claim vs. actual, saves to local SQLite first (`append_ledger_entry`), reads `prev_hash` from the inserted row, posts 6-field zero-payload JSON to `/v1/events/ingest`, and posts to `/v1/sinks/assert` if `PHANTOM_CLAIM` or `UNEXPECTED_WRITE`.
+  - Returns `{"request_id", "local_row_id", "verdict", "cloud_synced", "duplicate", "ingest_status", "ingest_body", "alert_status", "alert_body"}` where `201` -> `cloud_synced=True, duplicate=False`; `409` -> `cloud_synced=True, duplicate=True`; other statuses -> `cloud_synced=False, duplicate=False`.
+  - Raises `ValueError` / `TypeError` before DB or network calls on invalid input.
+
+---
+
+## 4. Cloud Sync Contract (`worker/index.js` + Cloudflare D1)
+
+All API routes require header `X-API-Key` matching Cloudflare secret `env.INGEST_API_KEY` (`500` if unset, `401` if missing/wrong). Any non-`POST` method returns `405`.
+
+### `POST /v1/events/ingest`
+Strict 6-field allowlist (any extra/unknown field such as `prompt` is rejected with HTTP `400`):
+```json
+{
+  "request_id": "string (non-empty, UNIQUE in D1)",
+  "payload_hash": "string (non-empty SHA-256 hex)",
+  "prev_hash": "string or null",
+  "claimed_count": "integer >= 0 (1 for SUCCESS, 0 for FAILED)",
+  "actual_count": "integer >= 0",
+  "verdict": "VERIFIED | CONFIRMED_FAILURE | PHANTOM_CLAIM | UNEXPECTED_WRITE"
+}
+```
+- Responses: `201` `{"ok": true, "id": <int>, "request_id": "...", "verdict": "..."}` | `400` invalid/forbidden field | `401` bad key | `409` duplicate `request_id` | `500` DB or config error.
+
+### `POST /v1/sinks/assert`
+Triggered by `record_and_sync_event` only when a mismatch occurs (`PHANTOM_CLAIM` or `UNEXPECTED_WRITE`). Strict 3-field allowlist:
+```json
+{
+  "request_id": "string (non-empty)",
+  "claimed_status": "SUCCESS | FAILED",
+  "actual_records": "integer >= 0"
+}
+```
+- Match (`VERIFIED` / `CONFIRMED_FAILURE`): returns `200` `{"ok": true, "request_id": "...", "verdict": "...", "alert_sent": false}`.
+- Mismatch (`PHANTOM_CLAIM` / `UNEXPECTED_WRITE`): sends a JSON `POST` alert to `env.ALERT_WEBHOOK_URL` (if configured) and returns `409` `{"ok": false, "request_id": "...", "verdict": "...", "alert_sent": bool}`.

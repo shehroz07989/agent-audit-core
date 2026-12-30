@@ -1,16 +1,24 @@
 [build-system]
-requires = ["setuptools"]
+requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "agent-sink-guard"
 version = "0.1.0"
 description = "Deterministic verification, tamper-evident audit ledger, and MCP pinning for AI agents."
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [{ name = "Shehroz Ahmad" }]
 requires-python = ">=3.10"
 dependencies = []
+keywords = ["ai-agents", "mcp", "audit", "sqlite", "security", "verification"]
+
+[project.urls]
+Homepage = "https://agent-audit-core.shehrozearshad07.workers.dev/"
+Repository = "https://github.com/shehroz07989/agent-audit-core"
 
 [project.scripts]
 asg = "cli:main"
 
 [tool.setuptools]
-py-modules = ["audit_ledger", "mcp_pin", "mcp_diff", "cli"]
+py-modules = ["audit_ledger", "mcp_pin", "mcp_diff", "cli", "exporter"]
