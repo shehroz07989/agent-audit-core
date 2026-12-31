@@ -13,29 +13,6 @@ from audit_ledger import (
 
 DEFAULT_BASE_URL = "https://agent-audit-core.shehrozearshad07.workers.dev"
 
-
-def _safe_parse_json(raw_text: str) -> dict[str, Any]:
-    """Parse JSON text safely, handling empty strings and invalid JSON."""
-    if not raw_text.strip():
-        return {}
-    try:
-        parsed = json.loads(raw_text)
-    except json.JSONDecodeError:
-        return {"ok": False, "error": raw_text}
-    if isinstance(parsed, dict):
-        return parsed
-    return {"ok": False, "error": raw_text}
-
-
-def _is_allowed_url(url: str) -> bool:
-    """Allow HTTPS URLs plus localhost/127.0.0.1 HTTP for local testing."""
-    return (
-        url.startswith("https://")
-        or url.startswith("http://localhost")
-        or url.startswith("http://127.0.0.1")
-    )
-
-
 def post_json(url: str, data: dict[str, Any], api_key: str) -> tuple[int, dict[str, Any]]:
     """Send one JSON POST request with X-API-Key.
 
@@ -112,7 +89,7 @@ def record_and_sync_event(
     }
     ingest_status, ingest_body = post_json(
         f"{base_url}/v1/events/ingest", ingest_payload, api_key
-    )
+    ) 
 
     if ingest_status == 201:
         cloud_synced = True
@@ -147,3 +124,24 @@ def record_and_sync_event(
         "alert_status": alert_status,
         "alert_body": alert_body,
     }
+
+def _safe_parse_json(raw_text: str) -> dict[str, Any]:
+    """Parse JSON text safely, handling empty strings and invalid JSON."""
+    if not raw_text.strip():
+        return {}
+    try:
+        parsed = json.loads(raw_text)
+    except json.JSONDecodeError:
+        return {"ok": False, "error": raw_text}
+    if isinstance(parsed, dict):
+        return parsed
+    return {"ok": False, "error": raw_text}
+
+
+def _is_allowed_url(url: str) -> bool:
+    """Allow HTTPS URLs plus localhost/127.0.0.1 HTTP for local testing."""
+    return (
+        url.startswith("https://")
+        or url.startswith("http://localhost")
+        or url.startswith("http://127.0.0.1")
+    )
