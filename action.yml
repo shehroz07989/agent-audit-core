@@ -1,0 +1,28 @@
+name: "Agent Sink Guard Verify"
+description: "Verify MCP tool schemas against saved SHA-256 pins."
+
+inputs:
+  mcp-dir:
+    description: "Folder containing mcp.json and mcp_pins.json"
+    required: false
+    default: "."
+  python-version:
+    description: "Python version to use"
+    required: false
+    default: "3.12"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install agent-sink-guard
+      shell: bash
+      run: pip install agent-sink-guard
+
+    - name: Verify MCP pins
+      shell: bash
+      run: asg verify --dir "${{ inputs.mcp-dir }}"

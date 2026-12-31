@@ -78,6 +78,18 @@ except PhantomClaimError as exc:
     print(f"Caught lie: {exc}")
 ```
 
+## GitHub Action (CI/CD)
+
+Run `asg verify` automatically on every push or Pull Request:
+
+```yaml
+steps:
+  - uses: actions/checkout@v4
+  - uses: shehroz07989/agent-audit-core@main
+    with:
+      mcp-dir: ./my-mcp-folder
+```
+
 ## Zero-Payload Privacy
 
 Raw customer prompts and payloads never leave your machine:
