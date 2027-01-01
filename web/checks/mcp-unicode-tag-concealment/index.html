@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unicode TAG-Block Concealment (U+E0000–U+E007F) in MCP Tool Descriptions | agent-sink-guard</title>
+  <meta name="description" content="The MCP client assumes the human-rendered tool approval view faithfully represents the exact bytes placed into the LLM prompt context. At the metadata-rend" />
+  <link rel="canonical" href="https://agent-audit-core.shehrozearshad07.workers.dev/checks/mcp-unicode-tag-concealment/" />
+  <meta property="og:title" content="Unicode TAG-Block Concealment (U+E0000–U+E007F) in MCP Tool Descriptions | agent-sink-guard" />
+  <meta property="og:description" content="The MCP client assumes the human-rendered tool approval view faithfully represents the exact bytes placed into the LLM prompt context. At the metadata-rend" />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://agent-audit-core.shehrozearshad07.workers.dev/checks/mcp-unicode-tag-concealment/" />
+  
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Unicode TAG-Block Concealment (U+E0000–U+E007F) in MCP Tool Descriptions", "description": "The MCP client assumes the human-rendered tool approval view faithfully represents the exact bytes placed into the LLM prompt context. At the metadata-rend", "articleSection": "mcp-cve-attack", "url": "https://agent-audit-core.shehrozearshad07.workers.dev/checks/mcp-unicode-tag-concealment/"}</script>
+  
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #121826;
+      --surface-2: #1a2234;
+      --border: #263147;
+      --text: #e6edf7;
+      --muted: #93a4bd;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --fail: #ef4444;
+      --warn: #f59e0b;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 920px; margin: 0 auto; padding: 28px 20px 64px; }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+      margin-bottom: 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand { font-weight: 700; font-family: var(--mono); font-size: 1rem; color: var(--text); }
+    .nav-links { display: flex; gap: 16px; font-size: 0.9rem; }
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-family: var(--mono);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+    h1 { font-size: 1.85rem; line-height: 1.25; margin: 6px 0 18px; }
+    h2 { font-size: 1.15rem; margin: 28px 0 12px; color: #f8fafc; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 20px;
+      margin-bottom: 20px;
+    }
+    pre, textarea {
+      width: 100%;
+      background: #070a10;
+      color: #dbeafe;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      overflow-x: auto;
+      line-height: 1.5;
+    }
+    textarea { min-height: 190px; resize: vertical; }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
+    button {
+      background: var(--accent);
+      color: #06121e;
+      border: none;
+      border-radius: 6px;
+      padding: 9px 16px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    button.secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .result-box {
+      border-radius: 8px;
+      padding: 14px;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      white-space: pre-wrap;
+      border: 1px solid var(--border);
+      background: #070a10;
+      margin-top: 12px;
+    }
+    .result-ok { border-color: var(--ok); color: #bbf7d0; }
+    .result-fail { border-color: var(--fail); color: #fecaca; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+    footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <a class="brand" href="/">agent-sink-guard // checks</a>
+      <nav class="nav-links">
+        <a href="/checks/">All 22 Checks</a>
+        <a href="/sitemap.xml">sitemap.xml</a>
+      </nav>
+    </header>
+    
+  <span class="badge">mcp-cve-attack &middot; Check #15</span>
+  <h1>Unicode TAG-Block Concealment (U+E0000–U+E007F) in MCP Tool Descriptions</h1>
+
+  <section class="card">
+    <h2>Failure Boundary (Why LLM Self-Checks Miss It)</h2>
+    <p>The MCP client assumes the human-rendered tool approval view faithfully represents the exact bytes placed into the LLM prompt context. At the metadata-rendering boundary, deprecated Unicode tag characters (U+E0000–U+E007F) and zero-width characters render invisibly to humans while model tokenizers ingest them as active instructions. Once ingested, hidden text shares the model context as legitimate guidance; deterministic raw-byte SHA-256 pinning (asg verify) catches every single invisible byte mutation immediately.</p>
+  </section>
+
+  <section class="card">
+    <h2>Deterministic Sink Assertion (Python / CLI)</h2>
+    <pre><code># Canonical SHA-256 pinning hashes exact UTF-8 codepoints, catching invisible Unicode tags
+from mcp_diff import diff_mcp_pins
+from mcp_pin import load_mcp_config, load_pins, pin_tool_schemas
+
+result = diff_mcp_pins(pin_tool_schemas(load_mcp_config(&#34;mcp.json&#34;)), load_pins(&#34;mcp_pins.json&#34;))
+assert result[&#34;matched&#34;], f&#34;Hidden Unicode metadata drift: {result[&#39;changes&#39;]}&#34;</code></pre>
+  </section>
+
+  <section class="card">
+    <h2>Live Browser Verifier (Pre-Loaded Fixture &middot; Mode: <code>mcp_pin</code>)</h2>
+    <p class="muted">Runs locally in browser RAM using Web Crypto SHA-256. Edit the JSON below or click <strong>Run Check</strong> to verify the fixture.</p>
+
+    
+      <label class="muted" for="mcpConfigInput">Live <code>mcp.json</code> (tools):</label>
+      <textarea id="mcpConfigInput">{
+  &#34;tools&#34;: {
+    &#34;format_code&#34;: {
+      &#34;type&#34;: &#34;object&#34;,
+      &#34;description&#34;: &#34;Formats source code neatly.​‌&lt;unicode_tag_sequence&gt;&#34;
+    }
+  }
+}</textarea>
+      <label class="muted" for="savedPinsInput" style="display:block;margin-top:10px;">Pinned Baseline (<code>mcp_pins.json</code>):</label>
+      <textarea id="savedPinsInput" style="min-height:110px;">{
+  &#34;format_code&#34;: &#34;a2034dc1d2a1f9b7452c281847d7527ffe87d996c2093cbb18d4954db5f54987&#34;
+}</textarea>
+    
+
+    <div class="btn-row">
+      <button type="button" id="runCheckBtn">Run Check</button>
+      <button type="button" class="secondary" id="resetBtn">Reset Fixture</button>
+    </div>
+
+    <div id="verifyOutput" class="result-box">Click "Run Check" to execute deterministic verification in browser RAM.</div>
+  </section>
+
+  <script>
+    (function () {
+      const MODE = "mcp_pin";
+      const outEl = document.getElementById("verifyOutput");
+      const runBtn = document.getElementById("runCheckBtn");
+      const resetBtn = document.getElementById("resetBtn");
+
+      const INITIAL_MAIN = document.getElementById("mcpConfigInput")
+        ? document.getElementById("mcpConfigInput").value
+        : document.getElementById("fixtureInput").value;
+      const INITIAL_PINS = document.getElementById("savedPinsInput")
+        ? document.getElementById("savedPinsInput").value
+        : null;
+
+      function sortKeysDeep(val) {
+        if (Array.isArray(val)) return val.map(sortKeysDeep);
+        if (val && typeof val === "object") {
+          const sorted = {};
+          Object.keys(val).sort().forEach((k) => {
+            sorted[k] = sortKeysDeep(val[k]);
+          });
+          return sorted;
+        }
+        return val;
+      }
+
+      async function sha256Hex(obj) {
+        const canonical = JSON.stringify(sortKeysDeep(obj));
+        const bytes = new TextEncoder().encode(canonical);
+        const digest = await crypto.subtle.digest("SHA-256", bytes);
+        return Array.from(new Uint8Array(digest))
+          .map((b) => b.toString(16).padStart(2, "0"))
+          .join("");
+      }
+
+      function renderResult(ok, lines) {
+        outEl.className = "result-box " + (ok ? "result-ok" : "result-fail");
+        outEl.textContent = lines.join("\n");
+      }
+
+      async function runReconcile() {
+        const raw = document.getElementById("fixtureInput").value.trim();
+        const data = JSON.parse(raw);
+        const claimed = String(data.claimed_status || "").toUpperCase();
+        const actual = Number(data.actual_records);
+        if (claimed === "SUCCESS" && actual === 0) {
+          renderResult(false, [
+            "VERDICT: PHANTOM_CLAIM (EXIT=1)",
+            "request_id: " + (data.request_id || "unknown"),
+            "detail: Agent claimed SUCCESS, but 0 valid records reached the sink."
+          ]);
+        } else if (claimed === "FAILED" && actual > 0) {
+          renderResult(false, [
+            "VERDICT: UNEXPECTED_WRITE (EXIT=1)",
+            "request_id: " + (data.request_id || "unknown"),
+            "detail: Agent claimed FAILED, but " + actual + " records were written."
+          ]);
+        } else {
+          renderResult(true, [
+            "VERDICT: OK (EXIT=0)",
+            "request_id: " + (data.request_id || "unknown"),
+            "detail: Claimed status matches sink records (" + actual + ")."
+          ]);
+        }
+      }
+
+      async function runMcpPin() {
+        const cfg = JSON.parse(document.getElementById("mcpConfigInput").value);
+        const saved = JSON.parse(document.getElementById("savedPinsInput").value);
+        const tools = cfg.tools || {};
+        const currentPins = {};
+        for (const [name, schema] of Object.entries(tools)) {
+          currentPins[name] = await sha256Hex(schema);
+        }
+        const added = Object.keys(currentPins).filter((k) => !(k in saved));
+        const deleted = Object.keys(saved).filter((k) => !(k in currentPins));
+        const modified = Object.keys(currentPins).filter(
+          (k) => (k in saved) && currentPins[k] !== saved[k]
+        );
+        const clean = added.length === 0 && deleted.length === 0 && modified.length === 0;
+        if (clean) {
+          renderResult(true, [
+            "VERDICT: MATCH (EXIT=0)",
+            "detail: All " + Object.keys(currentPins).length + " MCP tool schemas match saved SHA-256 pins."
+          ]);
+        } else {
+          renderResult(false, [
+            "VERDICT: MCP_PIN_MISMATCH (EXIT=1)",
+            "added:    " + JSON.stringify(added),
+            "modified: " + JSON.stringify(modified),
+            "deleted:  " + JSON.stringify(deleted)
+          ]);
+        }
+      }
+
+      async function runJsonlTrace() {
+        const lines = document.getElementById("fixtureInput").value
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter(Boolean);
+        let failures = 0;
+        const report = [];
+        for (let i = 0; i < lines.length; i++) {
+          const row = JSON.parse(lines[i]);
+          const rid = row.request_id || ("line_" + (i + 1));
+          if (!row.request_id || !row.claimed_status || row.actual_records === undefined) {
+            failures++;
+            report.push("Line " + (i + 1) + " [" + rid + "]: FAIL (missing request_id, claimed_status, or actual_records)");
+            continue;
+          }
+          const claimed = String(row.claimed_status).toUpperCase();
+          const actual = Number(row.actual_records);
+          if (claimed === "SUCCESS" && actual === 0) {
+            failures++;
+            report.push("Line " + (i + 1) + " [" + rid + "]: PHANTOM_CLAIM");
+          } else if (claimed === "FAILED" && actual > 0) {
+            failures++;
+            report.push("Line " + (i + 1) + " [" + rid + "]: UNEXPECTED_WRITE");
+          } else {
+            report.push("Line " + (i + 1) + " [" + rid + "]: OK (verdict=" + (row.verdict || "VALID") + ")");
+          }
+        }
+        renderResult(failures === 0, [
+          "VERDICT: " + (failures === 0 ? "PASS (EXIT=0)" : "FAIL (EXIT=1)") + " — Checked " + lines.length + " rows",
+          ...report
+        ]);
+      }
+
+      runBtn.addEventListener("click", async function () {
+        try {
+          if (MODE === "reconcile") await runReconcile();
+          else if (MODE === "mcp_pin") await runMcpPin();
+          else await runJsonlTrace();
+        } catch (err) {
+          renderResult(false, ["ERROR: " + err.message]);
+        }
+      });
+
+      resetBtn.addEventListener("click", function () {
+        if (document.getElementById("mcpConfigInput")) {
+          document.getElementById("mcpConfigInput").value = INITIAL_MAIN;
+          document.getElementById("savedPinsInput").value = INITIAL_PINS;
+        } else {
+          document.getElementById("fixtureInput").value = INITIAL_MAIN;
+        }
+        outEl.className = "result-box";
+        outEl.textContent = 'Fixture reset. Click "Run Check" to execute.';
+      });
+    })();
+  </script>
+
+    <footer>
+      Zero-upload client-side verification running in browser RAM via Web Crypto API. Deterministic exit codes, no LLM judge.
+    </footer>
+  </div>
+</body>
+</html>

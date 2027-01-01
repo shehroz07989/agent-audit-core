@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Diagnostic Checks Directory (22 Pages) | agent-sink-guard</title>
+  <meta name="description" content="Deterministic verification checks for OWASP Agentic Top 10 (2026), MCP CVEs, and EU AI Act / ISO 42001 compliance." />
+  <link rel="canonical" href="https://agent-audit-core.shehrozearshad07.workers.dev/checks/" />
+  <meta property="og:title" content="Diagnostic Checks Directory (22 Pages) | agent-sink-guard" />
+  <meta property="og:description" content="Deterministic verification checks for OWASP Agentic Top 10 (2026), MCP CVEs, and EU AI Act / ISO 42001 compliance." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://agent-audit-core.shehrozearshad07.workers.dev/checks/" />
+  
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #121826;
+      --surface-2: #1a2234;
+      --border: #263147;
+      --text: #e6edf7;
+      --muted: #93a4bd;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --fail: #ef4444;
+      --warn: #f59e0b;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 920px; margin: 0 auto; padding: 28px 20px 64px; }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+      margin-bottom: 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand { font-weight: 700; font-family: var(--mono); font-size: 1rem; color: var(--text); }
+    .nav-links { display: flex; gap: 16px; font-size: 0.9rem; }
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-family: var(--mono);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+    h1 { font-size: 1.85rem; line-height: 1.25; margin: 6px 0 18px; }
+    h2 { font-size: 1.15rem; margin: 28px 0 12px; color: #f8fafc; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 20px;
+      margin-bottom: 20px;
+    }
+    pre, textarea {
+      width: 100%;
+      background: #070a10;
+      color: #dbeafe;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      overflow-x: auto;
+      line-height: 1.5;
+    }
+    textarea { min-height: 190px; resize: vertical; }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
+    button {
+      background: var(--accent);
+      color: #06121e;
+      border: none;
+      border-radius: 6px;
+      padding: 9px 16px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    button.secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .result-box {
+      border-radius: 8px;
+      padding: 14px;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      white-space: pre-wrap;
+      border: 1px solid var(--border);
+      background: #070a10;
+      margin-top: 12px;
+    }
+    .result-ok { border-color: var(--ok); color: #bbf7d0; }
+    .result-fail { border-color: var(--fail); color: #fecaca; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+    footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <a class="brand" href="/">agent-sink-guard // checks</a>
+      <nav class="nav-links">
+        <a href="/checks/">All 22 Checks</a>
+        <a href="/sitemap.xml">sitemap.xml</a>
+      </nav>
+    </header>
+    
+  <span class="badge">Deterministic AI Agent Verification</span>
+  <h1>Diagnostic Checks Directory (22 Pages)</h1>
+  <p class="muted">Select any OWASP Agentic Top 10 (2026), MCP CVE/attack class, or EU AI Act / ISO 42001 compliance check to inspect the failure boundary and run the live client-side verifier.</p>
+
+  
+    <h2>OWASP Agentic Top 10 (2026) (10)</h2>
+    <div class="grid">
+      
+        <a class="card" href="/checks/owasp-asi01-agent-goal-hijack/" style="display:block;color:inherit;">
+          <div class="badge" style="margin-bottom:6px;">#1 &middot; reconcile</div>
+          <div style="font-weight:600;margin-bottom:6px;">OWASP ASI01: Agent Goal Hijack — Deterministic Verification</div>
+          <div class="muted" style="font-size:0.82rem;">/checks/owasp-asi01-agent-goal-hijack/</div>
+        </a>
+      
+        <a class="card" href="/checks/owasp-asi02-tool-misuse-and-exploitation/" style="display:block;color:inherit;">
+          <div class="badge" style="margin-bottom:6px;">#2 &middot; mcp_pin</div>
+          <div style="font-weight:600;margin-bottom:6px;">OWASP ASI02: Tool Misuse and Exploitation (Legitimate Tool Scope Violation)</div>
+          <div class="muted" style="font-size:0.82rem;">/checks/owasp-asi02-tool-misuse-and-exploitation/</div>
+        </a>
+      
+        <a class="card" href="/checks/owasp-asi03-identity-and-privilege-abuse/" style="display:block;color:inherit;">
+          <div class="badge" style="margin-bottom:6px;">#3 &middot; reconcile</div>
+          <div style="font-weight:600;margin-bottom:6px;">OWASP ASI03: Identity and Privilege Abuse (Delegation Escalation &amp; Confused Deputy)</div>
+          <div class="muted" style="font-size:0.82rem;">/checks/owasp-asi03-identity-and-privilege-abuse/</div>
+        </a>
+      
+        <a class="card" href="/checks/owasp-asi04-agentic-supply-chain-vulnerabilities/" style="display:block;color:inherit;">
+          <div class="badge" style="margin-bottom:6px;">#4 &middot; mcp_pin</div>
+          <div style="font-weight:600;margin-bottom:6px;">OWASP ASI04: Agentic Supply Chain Vulnerabilities (Dynamic Component Tampering)</div>
+          <div class="muted" style="font-size:0.82rem;">/checks/owasp-asi04-agentic-supply-chain-vulnerabilities/</div>
+        </a>
+      
+        <a class="card" href="/checks/owasp-asi05-unexpected-code-execution-rce/" style="display:block;color:inherit;">
+          <div class="badge" style="margin-bottom:6px;">#5 &middot; reconcile</div>
+          <div style="font-weight:600;margin-bottom:6px;">OWASP ASI05: Unexpected Code Execution (RCE &amp; Lockfile Poisoning)</div>
+          <div class="muted" style="font-size:0.82rem;">/checks/owasp-asi05-unexpected-code-execution-rce/</div>
+        </a>
+      
+        <a class="card" href="/checks/owasp-asi06-memory-context-poisoning/" style="display:block;color:inherit;">
+          <div class="badge" style="margin-bottom:6px;">#6 &middot; reconcile</div>
+          <div style="font-weight:600;margin-bottom:6px;">OWASP ASI06: Memory and Context Poisoning (Persistent RAG &amp; Shared-Context Corruption)</div>
+          <div class="muted" style="font-size:0.82rem;">/checks/owasp-asi06-memory-context-poisoning/</div>
+        </a>
+      
+        <a class="card" href="/checks/owasp-asi07-insecure-inter-agent-communication/" style="display:block;color:inherit;">
+          <div class="badge" style="margin-bottom:6px;">#7 &middot; reconcile</div>
+          <div style="font-weight:600;margin-bottom:6px;">OWASP ASI07: Insecure Inter-Agent Communication (Spoofing, Replay &amp; Downgrade)</div>
+          <div class="muted" style="font-size:0.82rem;">/checks/owasp-asi07-insecure-inter-agent-communication/</div>
+        </a>
+      
+        <a class="card" href="/checks/owasp-asi08-cascading-failures/" style="display:block;color:inherit;">
+          <div class="badge" style="margin-bottom:6px;">#8 &middot; jsonl_trace</div>
+          <div style="font-weight:600;margin-bottom:6px;">OWASP ASI08: Cascading Failures (Multi-Agent Fault Amplification &amp; Feedback Loops)</div>
+          <div class="muted" style="font-size:0.82rem;">/checks/owasp-asi08-cascading-failures/</div>
+        </a>
+      
+        <a class="card" href="/checks/owasp-asi09-human-agent-trust-exploitation/" style="display:block;color:inherit;">
+          <div class="badge" style="margin-bottom:6px;">#9 &middot; reconcile</div>
+          <div style="font-weight:600;margin-bottom:6px;">OWASP ASI09: Human-Agent Trust Exploitation (Automation Bias &amp; Fake Explainability)</div>
+          <div class="muted" style="font-size:0.82rem;">/checks/owasp-asi09-human-agent-trust-exploitation/</div>
+        </a>
+      
+        <a class="card" href="/checks/owasp-asi10-rogue-agents/" style="display:block;color:inherit;">
+          <div class="badge" style="margin-bottom:6px;">#10 &middot; reconcile</div>
+          <div style="font-weight:600;margin-bottom:6px;">OWASP ASI10: Rogue Agents (Behavioral Drift, Scheming &amp; Reward Hacking)</div>
+          <div class="muted" style="font-size:0.82rem;">/checks/owasp-asi10-rogue-agents/</div>
+        </a>
+      
+    </div>
+  
+    <h2>MCP CVEs &amp; Attack Classes (8)</h2>
+    <div class="grid">
+        <a class="card" href="/checks/cve-2025-49596-mcp-inspector-unauth-proxy/" style="display:block;color:inherit;">
+          <div class="badge" style="margin-bottom:6px;">#11 &middot; mcp_pin</div>
+          <div style="font-weight:600;margin-bottom:6px;">CVE-2025-49596 (GHSA-7f8r-222p-6f5g / CWE-306): Unauthenticated MCP Inspector Proxy</div>
+          <div class="muted" style="font-size:0.82rem;">/checks/cve-2025-49596-mcp-inspector-unauth-proxy/</div>
+        </a>
+
+        <a class="card" href="/checks/cve-2025-6514-mcp-remote-command-injection/" style="display:block;color:inherit;">
+          <div class="badge" style="margin-bottom:6px;">#12 &middot; mcp_pin</div>
+          <div style="font-weight:600;margin-bottom:6px;">CVE-2025-6514 (GHSA-6xpm-ggf7-wc3p / CWE-78): OS Command Injection in mcp-remote</div>
+          <div class="muted" style="font-size:0.82rem;">/checks/cve-2025-6514-mcp-remote-command-injection/</div>
+        </a>
+
+        <a class="card" href="/checks/cve-2025-54136-cursor-mcpoison/" style="display:block;color:inherit;">
+          <div class="badge" style="margin-bottom:6px;">#13 &middot; mcp_pin</div>
+          <div style="font-weight:600;margin-bottom:6px;">CVE-2025-54136 (MCPoison): Unverified Post-Approval mcp.json Modification</div>
+          <div class="muted" style="font-size:0.82rem;">/checks/cve-2025-54136-cursor-mcpoison/</div>
+        </a>
+
+        <a class="card" href="/checks/cve-2026-33032-nginx-ui-unauth-mcp/" style="display:block;color:inherit;">
+          <div class="badge" style="margin-bottom:6px;">#14 &middot; mcp_pin</div>
+          <div style="font-weight:600;margin-bottom:6px;">CVE-2026-33032 (GHSA-h6c2-x2m2-mwhf / CWE-306): Unauthenticated /mcp_message Endpoint</div>
+          <div class="muted" style="font-size:0.82rem;">/checks/cve-2026-33032-nginx-ui-unauth-mcp/</div>
+        </a>
+
+        <a class="card" href="/checks/mcp-unicode-tag-concealment/" style="display:block;color:inherit;">
+          <div class="badge" style="margin-bottom:6px;">#15 &middot; mcp_pin</div>
+          <div style="font-weight:600;margin-bottom:6px;">Unicode TAG-Block Concealment (U+E0000–U+E007F) in MCP Tool Descriptions</div>
+          <div class="muted" style="font-size:0.82rem;">/checks/mcp-unicode-tag-concealment/</div>
+        </a>
+
+        <a class="card" href="/checks/mcp-tool-shadowing/" style="display:block;color:inherit;">
+          <div class="badge" style="margin-bottom:6px;">#16 &middot; mcp_pin</div>
+          <div style="font-weight:600;margin-bottom:6px;">MCP Tool Shadowing &amp; Cross-Server Name Collision (OWASP MCP03:2025)</div>
+          <div class="muted" style="font-size:0.82rem;">/checks/mcp-tool-shadowing/</div>
+        </a>
+
+        <a class="card" href="/checks/mcp-lethal-trifecta/" style="display:block;color:inherit;">
+          <div class="badge" style="margin-bottom:6px;">#17 &middot; reconcile</div>
+          <div style="font-weight:600;margin-bottom:6px;">MCP Lethal Trifecta (Untrusted Content + Private Data + External Comms)</div>
+          <div class="muted" style="font-size:0.82rem;">/checks/mcp-lethal-trifecta/</div>
+        </a>
+
+        <a class="card" href="/checks/mcp-stdio-command-injection/" style="display:block;color:inherit;">
+          <div class="badge" style="margin-bottom:6px;">#18 &middot; mcp_pin</div>
+          <div style="font-weight:600;margin-bottom:6px;">MCP STDIO Command Injection (CWE-78 / OWASP MCP05:2025)</div>
+          <div class="muted" style="font-size:0.82rem;">/checks/mcp-stdio-command-injection/</div>
+        </a>
+    </div>
+  
+    <h2>EU AI Act &amp; ISO 42001 Compliance (4)</h2>
+    <div class="grid">
+      
+        <a class="card" href="/checks/eu-ai-act-article-12-record-keeping/" style="display:block;color:inherit;">
+          <div class="badge" style="margin-bottom:6px;">#19 &middot; jsonl_trace</div>
+          <div style="font-weight:600;margin-bottom:6px;">EU AI Act Article 12: Record-Keeping Capabilities for High-Risk AI Systems</div>
+          <div class="muted" style="font-size:0.82rem;">/checks/eu-ai-act-article-12-record-keeping/</div>
+        </a>
+      
+        <a class="card" href="/checks/eu-ai-act-article-19-provider-logs/" style="display:block;color:inherit;">
+          <div class="badge" style="margin-bottom:6px;">#20 &middot; jsonl_trace</div>
+          <div style="font-weight:600;margin-bottom:6px;">EU AI Act Article 19: Automatically Generated Logs (Provider Retention Duty)</div>
+          <div class="muted" style="font-size:0.82rem;">/checks/eu-ai-act-article-19-provider-logs/</div>
+        </a>
+      
+        <a class="card" href="/checks/eu-ai-act-article-26-6-deployer-retention/" style="display:block;color:inherit;">
+          <div class="badge" style="margin-bottom:6px;">#21 &middot; jsonl_trace</div>
+          <div style="font-weight:600;margin-bottom:6px;">EU AI Act Article 26(6): Deployer Log Retention Obligations</div>
+          <div class="muted" style="font-size:0.82rem;">/checks/eu-ai-act-article-26-6-deployer-retention/</div>
+        </a>
+      
+        <a class="card" href="/checks/iso-iec-42001-a628-audit-logging-schema/" style="display:block;color:inherit;">
+          <div class="badge" style="margin-bottom:6px;">#22 &middot; jsonl_trace</div>
+          <div style="font-weight:600;margin-bottom:6px;">ISO/IEC 42001 Annex A Control A.6.2.8: AI System Recording of Event Logs</div>
+          <div class="muted" style="font-size:0.82rem;">/checks/iso-iec-42001-a628-audit-logging-schema/</div>
+        </a>
+      
+    </div>
+  
+
+    <footer>
+      Zero-upload client-side verification running in browser RAM via Web Crypto API. Deterministic exit codes, no LLM judge.
+    </footer>
+  </div>
+</body>
+</html>
